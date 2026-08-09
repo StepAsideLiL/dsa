@@ -326,6 +326,12 @@ Node *searchListByKey(LinkedList *list, int key)
       curr = curr->next;
     }
     break;
+  case 3:
+    do
+    {
+      curr = curr->next;
+    } while (curr != list->head && curr->key != key);
+    break;
   default:
     break;
   }
@@ -476,6 +482,56 @@ void deleteDoublyLinkedListNodeByKey(LinkedList *list, int key)
 }
 
 /**
+ * @brief Delete node.
+ *
+ * This function deletes a node by targeting a key from circular singly linked list.
+ *
+ * @param list Pointer of the list.
+ * @param key Node key.
+ */
+void deleteCircularSinglyLinkedListNodeByKey(LinkedList *list, int key)
+{
+  if (isEmpty(list))
+  {
+    printf("[deleteCircularSinglyLinkedListNodeByKey]: List is empty!\n");
+    return;
+  }
+
+  Node *curr = list->head;
+  Node *prev = NULL;
+
+  do
+  {
+    prev = curr;
+    curr = curr->next;
+  } while (curr != list->head && curr->key != key);
+
+  if (curr == list->head || curr->key != key)
+  {
+    printf("[deleteCircularSinglyLinkedListNodeByKey]: Linked list does not contain %d!\n", key);
+    return;
+  }
+
+  // Case 1: Only head node.
+  if (list->head == list->tail && curr->key == key)
+  {
+    printf("[deleteCircularSinglyLinkedListNodeByKey]: Case 1 applyed\n");
+    list->head = NULL;
+    list->tail = NULL;
+    free(curr);
+    list->size--;
+    return;
+  }
+
+  // [TODOs]
+  // implement the rest.
+
+  // Case 2:
+  // Case 3:
+  // Case 4:
+}
+
+/**
  * @brief Delete node by key.
  *
  * This function delete the first matching key from linked list.
@@ -487,7 +543,7 @@ void deleteNodeByKey(LinkedList *list, int key)
 {
   if (isEmpty(list))
   {
-    printf("List is empty.\n");
+    printf("[deleteNodeByKey]: List is empty.\n");
     return;
   }
 
