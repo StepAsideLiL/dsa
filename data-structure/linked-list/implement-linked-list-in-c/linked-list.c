@@ -506,7 +506,7 @@ void deleteCircularSinglyLinkedListNodeByKey(LinkedList *list, int key)
     curr = curr->next;
   } while (curr != list->head && curr->key != key);
 
-  if (curr == list->head || curr->key != key)
+  if (curr->key != key)
   {
     printf("[deleteCircularSinglyLinkedListNodeByKey]: Linked list does not contain %d!\n", key);
     return;
@@ -523,12 +523,34 @@ void deleteCircularSinglyLinkedListNodeByKey(LinkedList *list, int key)
     return;
   }
 
-  // [TODOs]
-  // implement the rest.
+  // Case 2: key in head node
+  if (curr == list->head && curr->key == key)
+  {
+    printf("[deleteCircularSinglyLinkedListNodeByKey]: Case 2 applyed\n");
+    list->head = curr->next;
+    list->tail->next = curr->next;
+    free(curr);
+    list->size--;
+    return;
+  }
 
-  // Case 2:
-  // Case 3:
-  // Case 4:
+  // Case 3: key in tail node
+  if (curr == list->tail && curr->key == key)
+  {
+    printf("[deleteCircularSinglyLinkedListNodeByKey]: Case 3 applyed\n");
+    list->tail = prev;
+    prev->next = curr->next;
+    free(curr);
+    list->size--;
+    return;
+  }
+
+  // Case 4: key in the middle
+  printf("[deleteCircularSinglyLinkedListNodeByKey]: Case 4 applyed\n");
+  prev->next = curr->next;
+  free(curr);
+  list->size--;
+  return;
 }
 
 /**
@@ -559,20 +581,22 @@ void deleteNodeByKey(LinkedList *list, int key)
     deleteDoublyLinkedListNodeByKey(list, key);
     break;
   case 3:
-    //
+    deleteCircularSinglyLinkedListNodeByKey(list, key);
     break;
   case 4:
-    do
-    {
-      if (curr->key == key)
-        break;
-      curr = curr->next;
-    } while (curr != list->head);
+
     break;
   default:
     printf("[deleteValue]: Type %d does not exists.\n\n", list->type);
     break;
   }
+
+  // do
+  // {
+  //   if (curr->key == key)
+  //     break;
+  //   curr = curr->next;
+  // } while (curr != list->head);
 
   // // Key was not found
   // if (curr->data != key)
@@ -633,6 +657,15 @@ void printLinkedList(LinkedList *list, int direction)
     {
       printf("%d%s", curr->key, curr->next == NULL ? "(tail)\n" : "<->");
     }
+    break;
+  case 3:
+    Node *curr = list->head;
+    printf("(head)");
+    do
+    {
+      printf("%d%s", curr->key, curr == list->tail ? "(tail)->(head)\n" : "->");
+      curr = curr->next;
+    } while (curr != list->head);
     break;
 
   default:
@@ -746,7 +779,7 @@ int main()
   // int operation;
   // int inputValue;
 
-  LinkedList *list = createList(2);
+  LinkedList *list = createList(3);
   // int linkedListType;
 
   clearScreen();
