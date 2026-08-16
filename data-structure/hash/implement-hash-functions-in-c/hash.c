@@ -41,8 +41,9 @@ int multiplyShiftHash(int k, int m)
 {
   int l = 14;
   int d = 32 - l;
+  int a = 12356312;
 
-  return 0;
+  return ((k * a) % 4294967296) >> d;
 }
 
 /**
