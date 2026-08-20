@@ -98,12 +98,12 @@ function _() {
  *
  * h(k) = k mod m.
  *
- * @param key Hash key
+ * @param k Hash key
  * @param m Table size
  * @returns Hash
  */
-function divisionHash(key: number, m: number = 16): number {
-  return key % m;
+function divisionHash(k: number, m: number = 16): number {
+  return k % m;
 }
 
 /**
