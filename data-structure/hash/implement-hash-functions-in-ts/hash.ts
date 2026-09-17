@@ -1,99 +1,4 @@
 /**
- * Hash Functions Module
- * Maps dynamic keys to an integer index in the range [0, m - 1].
- */
-export class HashFunctions {
-  /**
-   * 1. DIVISION METHOD
-   * Formula: h(k) = k mod m
-   *
-   * @param key Non-negative integer key
-   * @param m Table size (ideally a prime number not close to a power of 2)
-   */
-  static divisionMethod(key: number, m: number): number {
-    if (m <= 0) throw new Error("Table size m must be greater than 0.");
-
-    // Ensure non-negative modulo handling
-    return ((key % m) + m) % m;
-  }
-
-  /**
-   * 2. MULTIPLICATION METHOD (Knuth's Method)
-   * Formula: h(k) = floor(m * (k * A mod 1))
-   *
-   * @param key Non-negative integer key
-   * @param m Table size
-   * @param A Constant fractional multiplier (0 < A < 1).
-   *          Knuth suggests A ≈ (sqrt(5) - 1) / 2 ≈ 0.6180339887
-   */
-  static multiplicationMethod(
-    key: number,
-    m: number,
-    A: number = (Math.sqrt(5) - 1) / 2,
-  ): number {
-    if (A <= 0 || A >= 1)
-      throw new Error("Constant A must be between 0 and 1.");
-    if (m <= 0) throw new Error("Table size m must be greater than 0.");
-
-    const fractionalPart = (key * A) % 1;
-    return Math.floor(m * fractionalPart);
-  }
-
-  /**
-   * 3. MULTIPLY-SHIFT METHOD
-   * Formula: h(k) = ((a * k) mod 2^w) >> (w - r)
-   * Where table size m = 2^r, word size is w bits, and 'a' is an odd integer.
-   * Uses BigInt to safely handle 32-bit integer arithmetic without float overflow.
-   *
-   * @param key Non-negative integer key
-   * @param r Index size in bits (Table size m = 2^r)
-   * @param w Word size in bits (e.g., 32 bits)
-   * @param a Odd constant integer < 2^w
-   */
-  static multiplyShiftMethod(
-    key: number,
-    r: number,
-    w: number = 32,
-    a: number = 2654435769, // Popular 32-bit odd multiplier (Knuth's Golden Ratio constant)
-  ): number {
-    if (r <= 0 || r >= w) throw new Error("r must be in range (0, w)");
-
-    const keyBig = BigInt(key);
-    const aBig = BigInt(a);
-
-    const wordMask = (1n << BigInt(w)) - 1n; // Mask for 2^w - 1
-    const shiftBits = BigInt(w - r);
-
-    // ((a * k) mod 2^w) >> (w - r)
-    const hash = ((aBig * keyBig) & wordMask) >> shiftBits;
-
-    return Number(hash);
-  }
-}
-
-function _() {
-  const key = 123456;
-
-  // 1. Division Method (Preferred table size: prime numbers like 101)
-  const mPrime = 101;
-  console.log("Division Hash:", HashFunctions.divisionMethod(key, mPrime));
-
-  // 2. Multiplication Method (Table size m = 100)
-  const mSize = 100;
-  console.log(
-    "Multiplication Hash:",
-    HashFunctions.multiplicationMethod(key, mSize),
-  );
-
-  // 3. Multiply-Shift Method (Table size m = 2^8 = 256, so r = 8)
-  const r = 8; // Bit width for table size 256
-  console.log(
-    "Multiply-Shift Hash:",
-    HashFunctions.multiplyShiftMethod(key, r),
-  );
-}
-
-/**
  * Division hash.
  *
  * h(k) = k mod m.
@@ -156,14 +61,102 @@ function multiplyShiftHash(
   return Number(hash);
 }
 
+class UniversalHash {
+  private readonly prime: number;
+  private readonly numBuckets: number;
+  private a!: number;
+  private b!: number;
+
+  /**
+   * @param numBuckets - Number of slots in the hash table (m)
+   * @param prime - A prime number greater than max expected numeric key value (default: 2^31 - 1)
+   */
+  constructor(numBuckets: number = 16, prime: number = 2147483647) {
+    if (numBuckets <= 0) {
+      throw new Error("Number of buckets must be positive.");
+    }
+    if (prime <= numBuckets) {
+      throw new Error(
+        "Prime must be strictly greater than the number of buckets.",
+      );
+    }
+
+    this.numBuckets = numBuckets;
+    this.prime = prime;
+    this.reseed();
+  }
+
+  /**
+   * Randomly selects new parameters 'a' and 'b' to pick a new hash function from the family.
+   */
+  public reseed(): void {
+    // a in [1, prime - 1]
+    this.a = Math.floor(Math.random() * (this.prime - 1)) + 1;
+    // b in [0, prime - 1]
+    this.b = Math.floor(Math.random() * this.prime);
+  }
+
+  /**
+   * Hashes a non-negative integer key to a bucket index [0, numBuckets - 1].
+   */
+  public hashNumber(key: number): number {
+    if (key < 0 || !Number.isInteger(key)) {
+      throw new Error("Key must be a non-negative integer.");
+    }
+
+    // Using BigInt to prevent 64-bit float precision loss during (a * key + b)
+    const bigA = BigInt(this.a);
+    const bigKey = BigInt(key);
+    const bigB = BigInt(this.b);
+    const bigPrime = BigInt(this.prime);
+    const bigBuckets = BigInt(this.numBuckets);
+
+    const hashValue = ((bigA * bigKey + bigB) % bigPrime) % bigBuckets;
+    return Number(hashValue);
+  }
+
+  /**
+   * Converts string inputs into integer representation using polynomial rolling hash,
+   * then applies the universal hash function.
+   */
+  public hashString(key: string): number {
+    let numericKey = 0;
+    const base = 31; // Multiplier for polynomial hashing
+
+    for (let i = 0; i < key.length; i++) {
+      numericKey = (numericKey * base + key.charCodeAt(i)) % this.prime;
+    }
+
+    return this.hashNumber(numericKey);
+  }
+}
+
 function main() {
   const keys = [0, 1, 2, 12, 9, 27, 1002, 19921299, 2124512];
+  const universalHash = new UniversalHash();
 
   keys.forEach((k) => {
     console.log(
-      `key = ${k} | D-hash = ${divisionHash(k)} | M-hash = ${multiplicationHash(k)} | MP-hash = ${multiplyShiftHash(k)}`,
+      `key = ${k} | D-hash = ${divisionHash(k)} | M-hash = ${multiplicationHash(k)} | MP-hash = ${multiplyShiftHash(k)} | U-hash = ${universalHash.hashNumber(k)}`,
     );
   });
 }
 
 main();
+
+// --- Example Usage ---
+
+// const buckets = 100;
+// const hasher = new UniversalHash(buckets);
+
+// // Hashing numbers
+// console.log("Hash of 42:", hasher.hashNumber(42));
+// console.log("Hash of 1337:", hasher.hashNumber(1337));
+
+// // Hashing strings
+// console.log('Hash of "hello":', hasher.hashString("hello"));
+// console.log('Hash of "world":', hasher.hashString("world"));
+
+// // Reseed to switch to a different hash function in the family
+// hasher.reseed();
+// console.log('Hash of "hello" after reseed:', hasher.hashString("hello"));
