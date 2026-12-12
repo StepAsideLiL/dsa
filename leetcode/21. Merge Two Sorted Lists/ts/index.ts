@@ -47,8 +47,6 @@ function mergeTwoLists(
   return list.next;
 }
 
-// [1,2,4], [1,3,4]
-
 let list1: ListNode | null;
 let list2: ListNode | null;
 
