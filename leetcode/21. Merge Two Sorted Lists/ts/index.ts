@@ -56,13 +56,3 @@ list1 = new ListNode(1, new ListNode(2, new ListNode(4)));
 list2 = new ListNode(1, new ListNode(3, new ListNode(4)));
 
 console.log(mergeTwoLists(list1, list2));
-
-list1 = null;
-list2 = null;
-
-console.log(mergeTwoLists(list1, list2));
-
-list1 = null;
-list2 = new ListNode(0);
-
-console.log(mergeTwoLists(list1, list2));
