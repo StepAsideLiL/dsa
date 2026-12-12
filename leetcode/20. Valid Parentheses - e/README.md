@@ -37,3 +37,7 @@ Output: `false`
 
 - `1 <= s.length <= 104`
 - `s` consists of parentheses only `'()[]{}'`.
+
+---
+
+[Solution](https://neetcode.io/problems/validate-parentheses/solution)
